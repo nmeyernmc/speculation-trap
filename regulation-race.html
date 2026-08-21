@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Regulation Race</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{background:#0a0a0f;color:#d4d4d8;font-family:'Georgia','Times New Roman',serif;line-height:1.7;overflow-x:hidden}
+.sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter',Roboto,sans-serif}
+h1,h2,h3,.headline{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter',Roboto,sans-serif}
+
+/* === PROGRESS BAR === */
+#progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#ef4444);z-index:9999;width:0%;transition:width 0.1s linear}
+
+/* === NAV === */
+nav{position:fixed;top:0;left:0;right:0;z-index:999;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;background:rgba(10,10,15,0);transition:background 0.4s,backdrop-filter 0.4s}
+nav.scrolled{background:rgba(10,10,15,0.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.06)}
+nav .logo{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#fff;font-family:-apple-system,sans-serif}
+nav .nav-links{display:flex;gap:24px}
+nav .nav-links a{font-size:11px;color:#888;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-family:-apple-system,sans-serif;transition:color 0.3s}
+nav .nav-links a:hover{color:#fff}
+nav .nav-links a.back-link{color:#3b82f6;border:1px solid rgba(59,130,246,0.3);padding:4px 12px;border-radius:20px;font-size:10px}
+nav .nav-links a.back-link:hover{background:rgba(59,130,246,0.15);color:#fff}
+
+/* === SECTIONS === */
+section{min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center}
+
+/* === HERO === */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 24px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(59,130,246,0.08) 0%,transparent 60%)}
+.hero .overline{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#3b82f6;margin-bottom:24px;font-family:-apple-system,sans-serif;opacity:0;transform:translateY(20px);transition:all 0.8s ease}
+.hero h1{font-size:clamp(40px,7vw,80px);font-weight:800;color:#fff;line-height:1.05;max-width:900px;letter-spacing:-2px;opacity:0;transform:translateY(30px);transition:all 1s ease 0.2s}
+.hero .subtitle{font-size:clamp(16px,2.2vw,22px);color:#a1a1aa;margin-top:24px;max-width:640px;line-height:1.6;opacity:0;transform:translateY(20px);transition:all 0.8s ease 0.5s}
+.hero .scroll-cue{position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:all 0.8s ease 1s}
+.hero .scroll-cue span{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#555;font-family:-apple-system,sans-serif}
+.hero .scroll-cue .arrow{width:1px;height:40px;background:linear-gradient(to bottom,#555,transparent);animation:pulse-down 2s infinite}
+@keyframes pulse-down{0%,100%{opacity:0.3;transform:scaleY(0.7)}50%{opacity:1;transform:scaleY(1)}}
+.hero.visible .overline,.hero.visible h1,.hero.visible .subtitle,.hero.visible .scroll-cue{opacity:1;transform:translateY(0) translateX(0)}
+.hero.visible .scroll-cue{transform:translateX(-50%)}
+
+/* === CHAPTER HEADERS === */
+.chapter-header{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 24px}
+.chapter-num{font-size:11px;letter-spacing:6px;text-transform:uppercase;margin-bottom:16px;font-family:-apple-system,sans-serif}
+.chapter-title{font-size:clamp(32px,5vw,56px);font-weight:700;color:#fff;letter-spacing:-1px;max-width:700px;line-height:1.15}
+.chapter-sub{font-size:18px;color:#71717a;margin-top:16px;max-width:500px}
+
+/* === CONTENT BLOCKS === */
+.content-block{max-width:680px;margin:0 auto;padding:60px 24px}
+.content-block p{font-size:19px;color:#a1a1aa;margin-bottom:28px;line-height:1.8}
+.content-block p strong{color:#e4e4e7}
+
+/* === REVEAL === */
+.reveal{opacity:0;transform:translateY(40px);transition:all 0.8s cubic-bezier(0.16,1,0.3,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:0.15s}
+.reveal-delay-2{transition-delay:0.3s}
+.reveal-delay-3{transition-delay:0.45s}
+.reveal-delay-4{transition-delay:0.6s}
+
+/* === BIG STATS === */
+.big-stat-section{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 24px}
+.big-stat{text-align:center}
+.big-stat .number{font-size:clamp(80px,15vw,180px);font-weight:900;line-height:1;letter-spacing:-4px;font-family:-apple-system,sans-serif;opacity:0;transform:scale(0.8);transition:all 1s cubic-bezier(0.16,1,0.3,1)}
+.big-stat .number.visible{opacity:1;transform:scale(1)}
+.big-stat .number.blue{background:linear-gradient(135deg,#3b82f6,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.big-stat .number.red{background:linear-gradient(135deg,#ef4444,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.big-stat .number.green{background:linear-gradient(135deg,#22c55e,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.big-stat .label{font-size:clamp(16px,2.5vw,24px);color:#71717a;margin-top:16px;max-width:500px;margin-left:auto;margin-right:auto}
+.big-stat .source{font-size:12px;color:#3f3f46;margin-top:12px;font-family:-apple-system,sans-serif}
+
+/* === KPIS ROW === */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;max-width:1100px;margin:0 auto;padding:40px 24px}
+.kpi-card{background:rgba(26,29,39,0.7);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:24px;text-align:center;backdrop-filter:blur(8px)}
+.kpi-card .kpi-val{font-size:36px;font-weight:900;font-family:-apple-system,sans-serif}
+.kpi-card .kpi-label{font-size:12px;color:#71717a;margin-top:4px;font-family:-apple-system,sans-serif;text-transform:uppercase;letter-spacing:1px}
+.kpi-val.blue{color:#3b82f6}.kpi-val.green{color:#22c55e}.kpi-val.red{color:#ef4444}.kpi-val.amber{color:#f59e0b}.kpi-val.purple{color:#8b5cf6}
+
+/* === VS SECTION === */
+.vs-section{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 24px}
+.vs-grid{display:grid;grid-template-columns:1fr 80px 1fr;gap:24px;max-width:1000px;align-items:center}
+.vs-divider{display:flex;align-items:center;justify-content:center}
+.vs-badge{width:64px;height:64px;border-radius:50%;background:rgba(139,92,246,0.15);border:2px solid #8b5cf6;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#8b5cf6;font-family:-apple-system,sans-serif}
+.vs-side{background:rgba(26,29,39,0.5);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:36px}
+.vs-side .vs-flag{font-size:48px;margin-bottom:12px}
+.vs-side h3{font-size:14px;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;font-family:-apple-system,sans-serif}
+.vs-side h2{font-size:clamp(24px,3.5vw,32px);font-weight:800;color:#fff;margin-bottom:16px;font-family:-apple-system,sans-serif;letter-spacing:-0.5px}
+.vs-side p{font-size:15px;color:#a1a1aa;line-height:1.7;margin-bottom:12px}
+.vs-tag{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;font-family:-apple-system,sans-serif;letter-spacing:0.5px;margin:4px 4px 4px 0}
+.tag-green{background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.3)}
+.tag-blue{background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3)}
+.tag-amber{background:rgba(245,158,11,0.15);color:#f59e0b;border:1px solid rgba(245,158,11,0.3)}
+.tag-red{background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3)}
+.tag-purple{background:rgba(139,92,246,0.15);color:#8b5cf6;border:1px solid rgba(139,92,246,0.3)}
+.tag-gray{background:rgba(113,113,122,0.15);color:#71717a;border:1px solid rgba(113,113,122,0.3)}
+@media(max-width:768px){.vs-grid{grid-template-columns:1fr;gap:16px}.vs-divider{display:none}}
+
+/* === CHART SECTIONS === */
+.chart-section{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 24px}
+.chart-container{max-width:900px;width:100%;margin:0 auto}
+.chart-container h3{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:12px;font-family:-apple-system,sans-serif}
+.chart-container h2{font-size:clamp(24px,3.5vw,36px);font-weight:700;color:#fff;margin-bottom:8px;letter-spacing:-0.5px}
+.chart-container .chart-sub{font-size:15px;color:#71717a;margin-bottom:32px;max-width:600px}
+.chart-wrap{background:rgba(26,29,39,0.5);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:24px}
+.chart-wrap canvas{max-height:420px}
+
+/* === REG GRID === */
+.reg-grid{max-width:1100px;margin:0 auto;padding:20px 24px;display:grid;grid-template-columns:1fr;gap:12px}
+.reg-card{display:grid;grid-template-columns:50px 1fr auto;gap:16px;align-items:center;background:rgba(26,29,39,0.5);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:16px 20px;transition:border-color 0.3s,background 0.3s}
+.reg-card:hover{border-color:rgba(59,130,246,0.3);background:rgba(26,29,39,0.8)}
+.reg-card .flag{font-size:32px}
+.reg-card .reg-info h4{font-size:15px;font-weight:700;color:#fff;font-family:-apple-system,sans-serif;margin-bottom:2px}
+.reg-card .reg-info .reg-framework{font-size:13px;color:#a1a1aa;font-family:-apple-system,sans-serif}
+.reg-card .reg-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+@media(max-width:600px){.reg-card{grid-template-columns:40px 1fr;gap:12px}.reg-card .reg-tags{grid-column:1/-1;justify-content:flex-start}}
+
+/* === TIMELINE === */
+.timeline{max-width:700px;margin:0 auto;padding:40px 24px 40px 48px;position:relative}
+.timeline::before{content:'';position:absolute;left:29px;top:60px;bottom:40px;width:2px;background:linear-gradient(to bottom,#22c55e,#3b82f6,#f59e0b,#71717a)}
+.tl-item{display:flex;gap:24px;margin-bottom:32px;position:relative}
+.tl-dot{width:12px;height:12px;border-radius:50%;margin-top:6px;flex-shrink:0;position:relative;z-index:1}
+.tl-dot.green{background:#22c55e;box-shadow:0 0 12px rgba(34,197,94,0.4)}
+.tl-dot.blue{background:#3b82f6;box-shadow:0 0 12px rgba(59,130,246,0.4)}
+.tl-dot.amber{background:#f59e0b;box-shadow:0 0 12px rgba(245,158,11,0.4)}
+.tl-content h4{font-size:15px;font-weight:700;color:#fff;font-family:-apple-system,sans-serif}
+.tl-content .tl-sub{font-size:13px;color:#a1a1aa;font-family:-apple-system,sans-serif;margin-top:2px}
+.tl-content .tl-date{font-size:11px;color:#3b82f6;font-family:-apple-system,sans-serif;font-weight:600;margin-top:4px}
+
+/* === CBDC CARDS === */
+.cbdc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;max-width:1100px;margin:0 auto;padding:20px 24px}
+.cbdc-card{background:rgba(26,29,39,0.5);border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:24px;transition:border-color 0.3s}
+.cbdc-card:hover{border-color:rgba(59,130,246,0.3)}
+.cbdc-card .cbdc-flag{font-size:36px;margin-bottom:8px}
+.cbdc-card h4{font-size:16px;font-weight:700;color:#fff;font-family:-apple-system,sans-serif}
+.cbdc-card .cbdc-name{font-size:13px;color:#8b5cf6;font-family:-apple-system,sans-serif;margin-bottom:8px}
+.cbdc-card .cbdc-stat{font-size:24px;font-weight:900;font-family:-apple-system,sans-serif;margin:8px 0}
+.cbdc-card .cbdc-detail{font-size:13px;color:#71717a;line-height:1.6;font-family:-apple-system,sans-serif}
+
+/* === PULLQUOTE === */
+.pullquote-section{min-height:50vh;display:flex;align-items:center;justify-content:center;padding:80px 24px;position:relative}
+.pullquote-section::before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,0.06),transparent 70%)}
+.pullquote{text-align:center;max-width:700px;position:relative}
+.pullquote blockquote{font-size:clamp(22px,3.5vw,34px);color:#e4e4e7;font-style:italic;line-height:1.5;letter-spacing:-0.5px}
+
+/* === GAP CARDS === */
+.gap-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;max-width:1100px;margin:0 auto;padding:20px 24px}
+.gap-card{background:rgba(26,29,39,0.5);border-radius:16px;padding:24px;text-align:center;border:2px solid transparent;transition:border-color 0.3s}
+.gap-card.strong{border-color:rgba(34,197,94,0.3)}
+.gap-card.moderate{border-color:rgba(245,158,11,0.3)}
+.gap-card.minimal{border-color:rgba(239,68,68,0.3)}
+.gap-card .gap-icon{font-size:28px;margin-bottom:8px}
+.gap-card h4{font-size:14px;font-weight:700;color:#fff;font-family:-apple-system,sans-serif;margin-bottom:4px}
+.gap-card .gap-level{font-size:28px;font-weight:900;font-family:-apple-system,sans-serif;margin:8px 0}
+.gap-card .gap-detail{font-size:12px;color:#71717a;line-height:1.6;font-family:-apple-system,sans-serif}
+
+/* === FINALE === */
+.finale{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 24px;position:relative}
+.finale::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(59,130,246,0.06) 0%,transparent 60%)}
+.finale h2{font-size:clamp(32px,5vw,56px);font-weight:800;color:#fff;letter-spacing:-1px;max-width:700px;line-height:1.15}
+.finale p{font-size:19px;color:#a1a1aa;margin-top:20px;max-width:580px;line-height:1.7}
+
+/* === FOOTNOTES === */
+.footnotes{max-width:680px;margin:0 auto;padding:80px 24px 120px;border-top:1px solid rgba(255,255,255,0.06)}
+.footnotes h3{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#555;margin-bottom:24px;font-family:-apple-system,sans-serif}
+.footnotes p{font-size:13px;color:#52525b;line-height:1.8;margin-bottom:8px;font-family:-apple-system,sans-serif}
+.footnotes a{color:#71717a;text-decoration:underline;text-decoration-color:#3f3f46}
+
+
+/* === NAV RESPONSIVE === */
+@media(max-width:820px){nav{padding:12px 16px}nav .logo{font-size:10px;letter-spacing:1px;white-space:nowrap}nav .nav-links{gap:12px}nav .nav-links a{font-size:9px;letter-spacing:0.5px}nav .nav-links a.back-link{padding:3px 8px;font-size:9px}}
+@media(max-width:560px){nav .nav-links a:not(.back-link){display:none}}
+
+/* === PROVENANCE / AS-OF === */
+.asof{display:inline-block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#52525b;font-family:-apple-system,sans-serif;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:3px 10px;margin-top:8px}
+.method-box{max-width:760px;margin:0 auto 40px;padding:24px 28px;background:rgba(26,29,39,0.55);border:1px solid rgba(255,255,255,0.07);border-left:3px solid #3b82f6;border-radius:12px}
+.method-box h4{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#3b82f6;font-family:-apple-system,sans-serif;margin-bottom:10px}
+.method-box p{font-size:13.5px;color:#8f8f99;line-height:1.75;font-family:-apple-system,sans-serif;margin-bottom:8px}
+.method-box p:last-child{margin-bottom:0}
+.method-box strong{color:#c4c4cc}
+.reg-card .reg-note{font-size:12px;color:#6f6f78;font-family:-apple-system,sans-serif;margin-top:4px;line-height:1.55}
+.correction{max-width:760px;margin:0 auto;padding:20px 24px;font-size:13px;color:#71717a;font-family:-apple-system,sans-serif;line-height:1.75}
+.chart-note{font-size:12px;color:#52525b;font-family:-apple-system,sans-serif;margin-top:14px;line-height:1.6}
+.tl-content .tl-note{font-size:12px;color:#6f6f78;font-family:-apple-system,sans-serif;margin-top:4px;line-height:1.55}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<nav>
+  <div class="logo">The Regulation Race</div>
+  <div class="nav-links">
+    <a href="#global">Global</a>
+    <a href="#frameworks">Frameworks</a>
+    <a href="#states">States</a>
+    <a href="#cbdcs">CBDCs</a>
+    <a href="#gap">The Gap</a>
+    <a href="index.html" class="back-link">&larr; Speculation Trap</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="overline">A Companion to The Speculation Trap</div>
+  <h1>The Regulation Race</h1>
+  <div class="subtitle">146 countries and currency unions are exploring a central bank digital currency. A smaller and different set are writing rules for private crypto and stablecoins. What those rules cover, and what they leave out, shapes who gets protected and who gets left in the speculation trap.</div>
+  <div class="scroll-cue">
+    <span>Scroll to explore</span>
+    <div class="arrow"></div>
+  </div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<div class="content-block">
+  <div class="method-box reveal">
+    <h4>How to read this page</h4>
+    <p><strong>Every status carries an as-of date.</strong> Regulatory status is a moving target and a framework that is "signed" is not a framework that is "in force." This page distinguishes four states: <strong>enacted</strong> (law exists), <strong>in force</strong> (obligations bind), <strong>proposed</strong> (published for comment, no legal effect), and <strong>stalled</strong> (introduced, not advancing).</p>
+    <p><strong>Sourcing.</strong> Statuses are taken from primary sources where one exists: the Federal Register, agency releases, official gazettes, central bank publications. Where only third-party or trade reporting was available, the entry says so. Figures derived by arithmetic from published aggregates are labeled derived.</p>
+    <p><strong>Limits.</strong> Two judgements on this page are the author's, not a source's: which jurisdictions are covered, and the protection ratings in Chapter V. The rating criteria are stated where they are used. Where a source publishes no figure, none is invented and the absence is noted.</p>
+    <p><strong>Last full verification pass: August 21, 2026.</strong> Prior pass: March 2026. Corrections from this pass are listed at the foot of the page. Refresh cadence from here: a weekly source sweep, with a full verification pass and a dated correction log when material changes accumulate.</p>
+  </div>
+</div>
+
+<!-- ============ BIG STAT ============ -->
+<section class="big-stat-section" id="global">
+  <div class="big-stat">
+    <div class="number blue">146</div>
+    <div class="label">countries and currency unions, representing more than 98% of global GDP, are exploring a central bank digital currency.</div>
+    <div class="source">Atlantic Council CBDC Tracker, data updated May 2026</div>
+  </div>
+</section>
+
+<div class="kpi-row">
+  <div class="kpi-card reveal"><div class="kpi-val green">77</div><div class="kpi-label">Advanced phase</div></div>
+  <div class="kpi-card reveal reveal-delay-1"><div class="kpi-val blue">41</div><div class="kpi-label">Active pilots</div></div>
+  <div class="kpi-card reveal reveal-delay-2"><div class="kpi-val amber">13</div><div class="kpi-label">Cross-border wholesale</div></div>
+  <div class="kpi-card reveal reveal-delay-3"><div class="kpi-val purple">3</div><div class="kpi-label">Fully launched</div></div>
+</div>
+
+<div class="correction">These are not four slices of one pie. Launched, pilot and advanced-phase are nested subsets of the 146: the 3 launched sit inside the 77 in advanced phase. The 13 cross-border wholesale figure counts projects, not countries. Source: Atlantic Council CBDC Tracker, data updated May 2026.</div>
+
+<div class="content-block">
+  <p class="reveal">Five years ago, most countries had no rules for crypto at all. Today the landscape is a patchwork. Some nations have comprehensive frameworks in force, others have outright bans, and dozens sit somewhere between a whitepaper and a law. The pattern in 2026 is that writing a statute and operating a regime turned out to be different problems. The United States missed its own rulemaking deadline. Hong Kong licensed two issuers out of thirty-six applicants and has not scheduled a second round. The EU's transition backstop expired. The UK finished its rules and set them to bind in late 2027. Almost nothing on this page is both comprehensive and currently in force, and people are trading, lending and losing money in every one of these jurisdictions regardless.</p>
+</div>
+
+<!-- ============ CHART 1 ============ -->
+<section class="chart-section">
+  <div class="chart-container">
+    <h3>Coverage</h3>
+    <h2>Framework status across the seventeen jurisdictions covered here</h2>
+    <div class="chart-sub">Not a global count, and the selection is the author's: the largest markets, every jurisdiction that legislated or changed course between March and August 2026, and the outliers that show what no framework looks like. No credible source publishes a jurisdiction-by-jurisdiction census of comprehensive digital asset frameworks, so none is claimed here. Status as of August 21, 2026.</div>
+    <div class="chart-wrap reveal">
+      <canvas id="stageChart"></canvas>
+    </div>
+    <p class="chart-note">Bars sum to seventeen and map one to one onto the cards in Chapter II plus the United States and European Union from Chapter I. "In force" means obligations currently bind. "Enacted, not yet in force" means a statute exists with a future or unset commencement date. "Partial or tax only" covers regimes that reach some activity but are not comprehensive.</p>
+  </div>
+</section>
+
+<!-- ============ CHAPTER I ============ -->
+<section class="chapter-header" id="frameworks">
+  <div class="chapter-num" style="color:#3b82f6">Chapter I</div>
+  <h2 class="chapter-title">The Two Largest<br>Frameworks</h2>
+  <div class="chapter-sub">GENIUS and MiCA set the reference points. Neither is finished, and neither is being copied wholesale.</div>
+</section>
+
+<section class="vs-section">
+  <div class="vs-grid">
+    <div class="vs-side reveal">
+      <div class="vs-flag">&#127482;&#127480;</div>
+      <h3 style="color:#3b82f6">United States</h3>
+      <h2>GENIUS Act</h2>
+      <p>Signed July 18, 2025. First comprehensive federal stablecoin law. <strong style="color:#e4e4e7">A bank or credit union cannot be the issuer.</strong> Section 2(23) permits three issuer types only: a subsidiary of an insured depository institution approved under Section 5, a federal qualified issuer, or a state qualified issuer. Supervision follows the issuer type, so it is the OCC for federal qualified issuers, the parent's primary federal regulator for depository subsidiaries, and the state regulator for state qualified issuers.</p>
+      <p><strong style="color:#f59e0b">Not yet in force.</strong> The statute takes effect on the earlier of 18 months after enactment or 120 days after final rules. No final rule exists, so the operative date is January 18, 2027. That is now near-certain rather than fixed: a final rule issued before roughly September 20, 2026 would produce an earlier date, and the OCC is targeting November. Regulators missed the July 18, 2026 statutory deadline to finalise rules. The OCC is targeting November 2026 and expects to process issuer applications in 2027.</p>
+      <div>
+        <span class="vs-tag tag-green">1:1 Reserves</span>
+        <span class="vs-tag tag-green">BSA/AML</span>
+        <span class="vs-tag tag-blue">Subsidiary issuance only</span>
+        <span class="vs-tag tag-amber">Effective Jan 18, 2027</span>
+        <span class="vs-tag tag-red">Zero final rules</span>
+      </div>
+      <div class="asof">Verified Aug 21, 2026</div>
+    </div>
+    <div class="vs-divider">
+      <div class="vs-badge">VS</div>
+    </div>
+    <div class="vs-side reveal reveal-delay-2">
+      <div class="vs-flag">&#127466;&#127482;</div>
+      <h3 style="color:#8b5cf6">European Union</h3>
+      <h2>MiCA</h2>
+      <p>In force across all 27 member states. The stablecoin titles applied from June 30, 2024 and the remainder from December 30, 2024. One licence, continent-wide access. Covers all crypto-assets, not just stablecoins.</p>
+      <p><strong style="color:#22c55e">Operating, and already under review.</strong> Member states set their own transitional periods and July 1, 2026 was the outer backstop; past it, unauthorised firms must wind down. Roughly 325 authorised CASPs and 23 e-money token issuers are on the register, and still zero asset-referenced token issuers. The Commission opened a review consultation on May 20, 2026, running to September 30, 2026.</p>
+      <div>
+        <span class="vs-tag tag-green">1:1 Reserves</span>
+        <span class="vs-tag tag-green">Asset Segregation</span>
+        <span class="vs-tag tag-green">Mandatory Licensing</span>
+        <span class="vs-tag tag-green">Consumer Protection</span>
+        <span class="vs-tag tag-purple">Under review</span>
+      </div>
+      <div class="asof">Verified Aug 21, 2026</div>
+    </div>
+  </div>
+</section>
+
+<div class="content-block">
+  <p class="reveal">The two frameworks converge on the mechanics. Both require 1:1 reserve backing, mandatory audits, and AML compliance. The difference is scope. MiCA covers the entire crypto ecosystem with explicit consumer protections. GENIUS covers payment stablecoins and leaves retail speculation to existing securities and commodities frameworks that were not built for it.</p>
+  <p class="reveal"><strong>The US market structure bill is still not law.</strong> The CLARITY Act passed the House in 2025 and cleared Senate Agriculture on January 29, 2026 and Senate Banking on May 14, 2026 by 15 votes to 9. It then stalled. Majority Leader Thune filed cloture on August 8, 2026, setting a procedural vote for 2:15pm on September 15, 2026. That vote is on the motion to proceed, not on the bill. Sixty votes are needed and Republicans hold 53 seats. The blockers are reported to be conflict-of-interest provisions, illicit finance, and how the Senate Agriculture text is integrated, not the market structure design itself.</p>
+  <p class="reveal"><strong>Retail leverage remains unregulated by rule.</strong> The CFTC has issued no proposed and no final rule on retail leveraged, margined, or financed crypto. The first leveraged spot crypto product went live on a US exchange in December 2025 through self-certification under CFTC Regulation 40.6, which the Commission declined to object to. No leverage cap was stated. Chairman Michael Selig directed staff to develop rules at the Innovation Advisory Committee meeting on August 20, 2026 and signalled the agency would act unilaterally if CLARITY stalls. As of this page's verification date, that is a direction to staff, not a rule.</p>
+</div>
+
+<!-- ============ CHAPTER II ============ -->
+<section class="chapter-header">
+  <div class="chapter-num" style="color:#8b5cf6">Chapter II</div>
+  <h2 class="chapter-title">The Global<br>Patchwork</h2>
+  <div class="chapter-sub">Some countries lead. Some ban. Some narrowed their rules this year.</div>
+</section>
+
+<div class="content-block">
+  <p class="reveal">Beyond the US and EU, a handful of jurisdictions set the pace, and their approaches reveal different beliefs about what crypto is and who it serves. The 2026 story is not uniform liberalisation. The UK finalised its rules and pushed the go-live date to late 2027. Taiwan and Australia legislated for the first time. Brazil moved the other way and banned stablecoin settlement of cross-border remittances. India shelved its framework again.</p>
+</div>
+
+<div class="reg-grid">
+  <div class="reg-card reveal"><div class="flag">&#127480;&#127468;</div><div class="reg-info"><h4>Singapore</h4><div class="reg-framework">Payment Services Act plus MAS Stablecoin Framework</div><div class="reg-note">Framework in force. Note the stablecoin framework itself remains non-statutory guidance: MAS said in November 2025 it was ready to begin drafting legislation, and no bill had been introduced as of August 2026. On July 28, 2026 MAS set an interim cap of 2% of Tier 1 capital on local banks' permissionless-chain crypto exposure.</div></div><div class="reg-tags"><span class="vs-tag tag-green">In force</span><span class="vs-tag tag-amber">Moderate protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127469;&#127472;</div><div class="reg-info"><h4>Hong Kong</h4><div class="reg-framework">Stablecoins Ordinance plus VATP licensing</div><div class="reg-note">First two issuer licences granted April 10, 2026 to Anchorpoint Financial and HSBC, out of 36 applications received by end-September 2025. Anchorpoint launched HKDAP on August 12, 2026, institutional and professional investors only. HSBC had not launched as of August 13, 2026. The HKMA said on August 6, 2026 it has not decided the timing of a second licensing round.</div></div><div class="reg-tags"><span class="vs-tag tag-green">In force</span><span class="vs-tag tag-amber">Moderate protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127471;&#127477;</div><div class="reg-info"><h4>Japan</h4><div class="reg-framework">Payment Services Act plus FIEA reclassification</div><div class="reg-note">Bill moving 105 named crypto assets from the Payment Services Act to the Financial Instruments and Exchange Act was enacted July 15, 2026, adding insider trading prohibitions and issuer disclosure. Implementation targeted for FY2027, so it is enacted but not yet in force. MUFG, Mizuho and SMBC announced a joint trust-structured yen stablecoin on June 10, 2026, targeting live transactions by March 2027. The FSA created a standalone Cryptocurrency and Stablecoin Division on August 7, 2026.</div></div><div class="reg-tags"><span class="vs-tag tag-green">In force</span><span class="vs-tag tag-blue">Strong protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127468;&#127463;</div><div class="reg-info"><h4>United Kingdom</h4><div class="reg-framework">FCA cryptoasset regime plus BoE systemic stablecoin rules</div><div class="reg-note">Upgraded from draft. The FCA published five final policy statements on June 30, 2026 completing the regime. The FCA expects the application window to open September 30, 2026 and close February 28, 2027, with the regime coming into force October 25, 2027. Its rules, including the Consumer Duty, apply to firms granted permission on or after that date. Nothing binds cryptoasset firms today. On June 22, 2026 the Bank of England dropped its proposed individual and business holding limits of £20,000 and £10m, replacing them with a temporary £40bn per-product issuance guardrail that triggers a notification duty rather than a hard prohibition, and loosened backing assets from 60/40 to 70/30 gilts to unremunerated central bank deposits.</div></div><div class="reg-tags"><span class="vs-tag tag-blue">Enacted, not yet in force</span><span class="vs-tag tag-amber">Moderate protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127462;&#127466;</div><div class="reg-info"><h4>United Arab Emirates</h4><div class="reg-framework">Payment Token Regulation, CMA, Dubai VARA</div><div class="reg-note">The SCA was replaced by a Capital Market Authority effective January 1, 2026 with an activity-based VASP licensing framework. VARA guidance in April 2026 removed the reserve requirement for directly-owned asset-referenced tokens. A VARA enforcement action in March 2026 ordered a major international exchange brand to cease Dubai operations.</div></div><div class="reg-tags"><span class="vs-tag tag-green">In force</span><span class="vs-tag tag-amber">Moderate protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127472;&#127479;</div><div class="reg-info"><h4>South Korea</h4><div class="reg-framework">Virtual Asset User Protection Act, July 2024</div><div class="reg-note">Investor protection law is in force. The stablecoin framework is not. The Digital Asset Basic Act was introduced April 8, 2026 and pulled from its final subcommittee agenda on May 12, 2026 over an unresolved dispute between the FSC and the Bank of Korea. The BOK wants banks to hold a majority stake in any won stablecoin issuer. The FSC said on July 29, 2026 it will merge around ten pending bills into a single act, targeting end-2026.</div></div><div class="reg-tags"><span class="vs-tag tag-green">In force</span><span class="vs-tag tag-amber">Stablecoin bill stalled</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127464;&#127469;</div><div class="reg-info"><h4>Switzerland</h4><div class="reg-framework">DLT Act plus FINMA framework, banking licence for issuers</div><div class="reg-note">Checked this pass. No material change since March 2026. The banking-licence requirement for issuers remains the strictest entry test among the jurisdictions here.</div></div><div class="reg-tags"><span class="vs-tag tag-green">In force</span><span class="vs-tag tag-blue">Strong protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127463;&#127479;</div><div class="reg-info"><h4>Brazil</h4><div class="reg-framework">Crypto Framework Law 2023, BCB Resolutions 521 and 561</div><div class="reg-note">Moving in the restrictive direction. BCB Resolution 561, published April 30, 2026 and effective October 1, 2026, bans electronic FX providers from using stablecoins or other crypto to settle cross-border remittances. Individuals may still buy, hold and transfer crypto through authorised VASPs. This is the clearest 2026 example of a jurisdiction narrowing rather than expanding stablecoin permissions.</div></div><div class="reg-tags"><span class="vs-tag tag-green">In force</span><span class="vs-tag tag-amber">Narrowing</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127462;&#127482;</div><div class="reg-info"><h4>Australia</h4><div class="reg-framework">Corporations Amendment (Digital Assets Framework) Act</div><div class="reg-note">New entry. Cleared both houses April 1, 2026. Creates two regulated categories, digital asset platforms and tokenised custody platforms, both requiring an AFSL from ASIC. Firms have six months from implementation to obtain licences. The Act regulates platforms and custodians, not the assets, and contains no dedicated stablecoin issuance regime.</div></div><div class="reg-tags"><span class="vs-tag tag-blue">Enacted, not yet in force</span><span class="vs-tag tag-amber">Moderate protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127481;&#127484;</div><div class="reg-info"><h4>Taiwan</h4><div class="reg-framework">Virtual Asset Service Act</div><div class="reg-note">New entry. Passed third reading June 30, 2026. Licensing for seven VASP categories. Stablecoin issuers must hold 100% reserves in trust, audited and publicly disclosed, and paying yield to holders is prohibited. Approval requires both FSC and central bank sign-off. Effective date not yet set; nine implementing sub-laws expected by Q1 2027.</div></div><div class="reg-tags"><span class="vs-tag tag-blue">Enacted, not yet in force</span><span class="vs-tag tag-blue">Strong on paper</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127470;&#127475;</div><div class="reg-info"><h4>India</h4><div class="reg-framework">30% VDA tax plus 1% TDS. No comprehensive framework.</div><div class="reg-note">Downgraded from draft. There is no draft framework. The long-promised discussion paper was shelved again on April 1, 2026 with no timeline, at least the fifth delay since mid-2024. Reuters reported on July 8, 2026 that the RBI continues to favour a policy leaning toward prohibition, opposing both dollar-pegged and rupee-pegged stablecoins. The 2026 budget kept the tax regime unchanged and added a reporting penalty.</div></div><div class="reg-tags"><span class="vs-tag tag-amber">Tax only</span><span class="vs-tag tag-red">Minimal protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127464;&#127475;</div><div class="reg-info"><h4>China</h4><div class="reg-framework">Full ban on crypto trading and mining, September 2021</div><div class="reg-note">Extended in 2026. PBOC Notice Yinfa [2026] No. 42, issued February 6, 2026 with seven other state departments, prohibits any entity from issuing RMB-pegged stablecoins outside China without approval and declares domestic RWA tokenisation unlawful. Both Hong Kong stablecoin licences are HKD-denominated, not RMB.</div></div><div class="reg-tags"><span class="vs-tag tag-red">Prohibited</span><span class="vs-tag tag-purple">Digital yuan focus</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127479;&#127482;</div><div class="reg-info"><h4>Russia</h4><div class="reg-framework">Digital Financial Assets Law. Mining permitted, payments banned.</div><div class="reg-note">Checked this pass. No material change since March 2026.</div></div><div class="reg-tags"><span class="vs-tag tag-amber">Restricted</span><span class="vs-tag tag-red">Minimal protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127475;&#127468;</div><div class="reg-info"><h4>Nigeria</h4><div class="reg-framework">SEC VASP registration under the Investments and Securities Act 2025</div><div class="reg-note">Registration exists on paper. Enforcement is limited and retail losses are widespread. The eNaira has been live since October 2021 with persistently low adoption.</div></div><div class="reg-tags"><span class="vs-tag tag-amber">Partial</span><span class="vs-tag tag-red">Minimal protection</span></div></div>
+  <div class="reg-card reveal"><div class="flag">&#127462;&#127479;</div><div class="reg-info"><h4>Argentina</h4><div class="reg-framework">No comprehensive framework. High adoption, limited oversight.</div><div class="reg-note">Checked this pass. No material change since March 2026. Argentina is included precisely because high adoption plus no framework is the condition this page exists to surface.</div></div><div class="reg-tags"><span class="vs-tag tag-gray">No framework</span><span class="vs-tag tag-red">Minimal protection</span></div></div>
+</div>
+
+<div class="content-block">
+  <p class="reveal"><strong>The multilateral bodies did not issue a new standard in 2026, but they converged on a diagnosis.</strong> The BIS Annual Economic Report of June 23, 2026 concluded that stablecoins fail the singleness of money test and prescribed tokenisation inside the two-tier banking system. BIS Paper 170 in May 2026 found roughly 98% of stablecoin value is dollar-denominated, reinforcing rather than challenging the existing currency hierarchy. The IMF's April 2026 Global Financial Stability Report noted that stablecoin issuers' commitment to Treasury bills and repo during stress remains untested. An IMF working paper of March 20, 2026 estimated that US stablecoin legislation cut the market value of listed incumbent payment firms by around 18%, roughly $300bn, which is a market expectation of displacement rather than evidence of it. The FSB and IOSCO both put stablecoins on their 2026 work programmes without publishing binding recommendations.</p>
+</div>
+
+<!-- ============ CHAPTER III ============ -->
+<section class="chapter-header" id="states">
+  <div class="chapter-num" style="color:#22c55e">Chapter III</div>
+  <h2 class="chapter-title">The State<br>Laboratory</h2>
+  <div class="chapter-sub">Four states passed stablecoin laws in 2026. None has been certified yet.</div>
+</section>
+
+<div class="content-block">
+  <p class="reveal">GENIUS creates a federal floor but lets states regulate issuers below $10 billion, provided Treasury certifies the state regime as substantially similar to the federal framework. Treasury published the certification principles on April 3, 2026 and comments closed June 2, 2026. Certification requires unanimous approval from the Stablecoin Certification Review Committee. As of August 21, 2026 no state has publicly filed a certification, and no state can, because the federal rules the state regimes must be measured against do not exist yet.</p>
+</div>
+
+<section class="big-stat-section">
+  <div class="big-stat">
+    <div class="number green">$10B</div>
+    <div class="label">The GENIUS threshold. Below $10 billion an issuer may be supervised under a state regime, but only if Treasury certifies that regime substantially similar to the federal framework, by unanimous vote. Above that, federal oversight applies.</div>
+  </div>
+</section>
+
+<div class="timeline">
+  <div class="tl-item"><div class="tl-dot green"></div><div class="tl-content"><h4>New York, BitLicense and proposed Part 202</h4><div class="tl-sub">Most stringent state regime. Stablecoins are virtual currency under 23 NYCRR Part 200.</div><div class="tl-note">On June 9, 2026 NYDFS previewed a draft of 23 NYCRR Part 202, Authorized Payment Stablecoin Issuers, subject to a 10-day pre-proposal comment period before formal publication in the State Register. It is a stage earlier than a proposed rule. Contents: 1:1 backing, two-business-day redemption, reserve concentration caps, monthly officer certification, mandatory wind-down after 15 consecutive business days below minimum reserves, and a $500m insured deposit floor for issuers above $25bn. The stated purpose is to meet Treasury's substantially-similar standard. No 2026 amendment to Part 200 itself was identified.</div><div class="tl-date">BitLicense since 2015. Part 202 draft previewed June 9, 2026.</div></div></div>
+  <div class="tl-item"><div class="tl-dot green"></div><div class="tl-content"><h4>Wyoming, SPDI Charter and Frontier Stable Token</h4><div class="tl-sub">First state to issue its own fiat-backed, fully reserved token.</div><div class="tl-note">Two dates, often conflated. FRNT went live on mainnet across seven chains on August 19, 2025. Direct public purchase, including on Kraken, opened January 7, 2026, with roughly $1.5m in sales in the first week and overcollateralisation at 102%. Now on eight chains; the commission replaced LayerZero with Chainlink CCIP on August 19, 2026. No other state has replicated it. Circulating supply is not published, so no figure is quoted here.</div><div class="tl-date">SPDI since 2019. FRNT mainnet August 19, 2025. Public purchase January 7, 2026.</div></div></div>
+  <div class="tl-item"><div class="tl-dot green"></div><div class="tl-content"><h4>Four new state stablecoin regimes in 2026</h4><div class="tl-sub">Alabama, Georgia, Florida, Delaware.</div><div class="tl-note">Alabama HB 259 signed April 9, 2026. Georgia HB 1272 signed May 11, 2026, effective the earlier of January 18, 2027 or 120 days after federal final rules. Florida HB 175 and SB 1568 signed June 26, 2026, licensing from October 1, 2026, with a pilot letting the state accept designated stablecoins for fees. Delaware's three-bill package signed July 6, 2026. Maryland is reported by CSBS to have delegated rulemaking authority, though the bill could not be independently identified.</div><div class="tl-date">April to July 2026</div></div></div>
+  <div class="tl-item"><div class="tl-dot blue"></div><div class="tl-content"><h4>Minnesota, custody authority for banks and credit unions</h4><div class="tl-sub">HF 3709 authorises state banks and credit unions to offer virtual currency custody.</div><div class="tl-note">Requires written risk, internal control and cyber policies, 60 days' notice to the Commissioner of Commerce, and segregation of customer assets. Notable because it is one of the few 2026 state actions that reaches credit unions directly.</div><div class="tl-date">Effective August 1, 2026</div></div></div>
+  <div class="tl-item"><div class="tl-dot green"></div><div class="tl-content"><h4>California, Digital Financial Assets Law</h4><div class="tl-sub">Corrected from pending. The licensure requirement took effect and was not delayed again.</div><div class="tl-note">DFPI began accepting applications March 9, 2026. Final regulations approved June 29, 2026. SB 97, an urgency statute signed June 30, 2026, repealed California's own stablecoin chapter and ceded that ground to GENIUS. Application counts and licences issued are not published.</div><div class="tl-date">In force July 1, 2026</div></div></div>
+  <div class="tl-item"><div class="tl-dot green"></div><div class="tl-content"><h4>Texas, Massachusetts, Nebraska</h4><div class="tl-sub">Earlier state regimes, unchanged in this window.</div><div class="tl-note">Texas Virtual Currency Act in force since 2021; Texas has no regular 2026 session. Massachusetts money transmission regulations effective November 2025. Nebraska's digital asset bank charter framework remains live with no 2026 enactment identified.</div><div class="tl-date">Live</div></div></div>
+  <div class="tl-item"><div class="tl-dot amber"></div><div class="tl-content"><h4>Federal, GENIUS Act</h4><div class="tl-sub">Federal floor. OCC oversight. 1:1 reserves. BSA/AML.</div><div class="tl-note">Corrected on two points. The signing date is July 18, 2025, not July 17. The effective date is January 18, 2027, not July 2026: July 18, 2026 was the deadline for regulators to issue final rules, and it was missed. More than ten proposed rules are out across OCC, Treasury, FinCEN, FDIC, NCUA and the Federal Reserve. Zero are final.</div><div class="tl-date">Signed July 18, 2025. Effective January 18, 2027.</div></div></div>
+</div>
+
+<div class="content-block">
+  <p class="reveal"><strong>What this means for credit unions specifically.</strong> The NCUA issued a proposed rule on February 11, 2026 and a supplemental proposed rule on May 15, 2026 covering permitted payment stablecoin issuer applications and standards. Both are still proposals. Under them, a federally insured credit union could not issue a payment stablecoin directly: issuance would have to run through a separately licensed subsidiary, which for federal credit unions means a CUSO, and the 1% cap on CUSO investment would apply to its capitalisation. No PPSI licence has been granted by the OCC or the NCUA because the application channel does not exist yet. Any claim that a credit union or community bank can issue a stablecoin today is wrong.</p>
+  <p class="reveal">Meanwhile the large banks moved on the adjacent ground. The Clearing House announced a shared tokenised deposit network with JPMorgan, Bank of America and Citigroup on June 5, 2026, targeting first-half 2027, framed explicitly as a defence against deposit drain. Early Warning Services announced ZelleUSD on June 11, 2026. Credit unions are not members of The Clearing House and were not named in either. The credit union activity so far has been consortium-shaped rather than balance-sheet-shaped: a Stablecore, Circuit and Curql early-access program launched June 24, 2026, and the Velera Digital Asset Lab, which produced this page, named a nine-institution inaugural cohort on August 11, 2026. Two programs is not a sector response, and neither has committed capital on the scale the bank consortia have.</p>
+</div>
+
+<!-- ============ CHAPTER IV ============ -->
+<section class="chapter-header" id="cbdcs">
+  <div class="chapter-num" style="color:#f59e0b">Chapter IV</div>
+  <h2 class="chapter-title">The Digital<br>Currency Divide</h2>
+  <div class="chapter-sub">The US wrote its CBDC ban into statute. Europe entered negotiation. China kept building.</div>
+</section>
+
+<section class="vs-section">
+  <div class="vs-grid">
+    <div class="vs-side reveal">
+      <div class="vs-flag">&#127464;&#127475;</div>
+      <h3 style="color:#ef4444">China</h3>
+      <div class="cbdc-stat" style="font-size:44px;color:#ef4444">&#165;16.7T</div>
+      <p>in cumulative digital yuan transactions across 3.48 billion transactions, roughly $2.3 trillion. The bet: state-operated rails, with private RMB-pegged stablecoins foreclosed by rule.</p>
+      <p>The figure is cumulative through December 2025 and is not a run rate. No updated official total was published between March and August 2026, including by the Atlantic Council, which cites the same base. What did change in 2026: e-CNY held in commercial bank wallets became deposit liabilities on January 1, 2026, and authorised operators tripled from 10 at the start of the year to 30 by August 19, 2026.</p>
+      <div class="asof">Figure as of December 2025</div>
+    </div>
+    <div class="vs-divider"><div class="vs-badge">VS</div></div>
+    <div class="vs-side reveal reveal-delay-2">
+      <div class="vs-flag">&#127482;&#127480;</div>
+      <h3 style="color:#3b82f6">United States</h3>
+      <div class="cbdc-stat" style="font-size:44px;color:#71717a">$0</div>
+      <p>The bet: privately issued, federally supervised stablecoins, with the public alternative barred by statute. The Federal Reserve never had a retail CBDC program to cancel. It had research, wound down in 2022, and a discussion paper.</p>
+      <p><strong style="color:#22c55e">This is the biggest US change since March.</strong> Executive Order 14178 of January 23, 2025 barred agencies from promoting a CBDC. That was revocable by any successor. On July 11, 2026 a retail CBDC prohibition became statute: the 21st Century ROAD to Housing Act, Public Law 119-101, which became law without presidential signature after the ten-day period elapsed. The Federal Reserve may not issue a retail CBDC, directly or through an intermediary, through December 31, 2030. Two things this is not: it is not permanent, and it is not the Anti-CBDC Surveillance State Act, which passed the House in July 2025 and never passed the Senate. Reporting indicates wholesale CBDC and tokenised reserves fall outside the definition.</p>
+      <div class="asof">Verified Aug 21, 2026</div>
+    </div>
+  </div>
+</section>
+
+<div class="content-block">
+  <p class="reveal">Three bets, none of them settled. China is building state-operated digital infrastructure at scale and has foreclosed private RMB stablecoins as an alternative route. The US concluded that privately issued, federally supervised stablecoins are the answer, and wrote the public alternative out of the law until 2030. Europe is running both: MiCA regulates private stablecoins while the ECB builds a digital euro. Comparing a transaction total against a zero measures deployment, not success. On the evidence available, none of the three has demonstrated the outcome it was chosen for.</p>
+</div>
+
+<div class="cbdc-cards">
+  <div class="cbdc-card reveal"><div class="cbdc-flag">&#127463;&#127480;</div><h4>Bahamas</h4><div class="cbdc-name">Sand Dollar</div><span class="vs-tag tag-green">Launched</span><div class="cbdc-detail">World's first retail CBDC. Live since October 2020. Adoption remains low.</div></div>
+  <div class="cbdc-card reveal reveal-delay-1"><div class="cbdc-flag">&#127471;&#127474;</div><h4>Jamaica</h4><div class="cbdc-name">Jam-Dex</div><span class="vs-tag tag-green">Launched</span><div class="cbdc-detail">First country to make a CBDC legal tender, July 2022.</div></div>
+  <div class="cbdc-card reveal reveal-delay-2"><div class="cbdc-flag">&#127475;&#127468;</div><h4>Nigeria</h4><div class="cbdc-name">eNaira</div><span class="vs-tag tag-green">Launched</span><div class="cbdc-detail">Live since October 2021. Persistently low adoption despite a large population.</div></div>
+  <div class="cbdc-card reveal"><div class="cbdc-flag">&#127470;&#127475;</div><h4>India</h4><div class="cbdc-name">Digital Rupee</div><span class="vs-tag tag-blue">Pilot</span><div class="cbdc-detail">&#8377;10.16bn in circulation as of March 2025, up 334% year on year. No newer official figure identified as of August 2026.</div></div>
+  <div class="cbdc-card reveal reveal-delay-1"><div class="cbdc-flag">&#127462;&#127466;</div><h4>UAE</h4><div class="cbdc-name">Digital Dirham</div><span class="vs-tag tag-blue">Pilot</span><div class="cbdc-detail">Launched November 2025.</div></div>
+  <div class="cbdc-card reveal reveal-delay-2"><div class="cbdc-flag">&#127463;&#127479;</div><h4>Brazil</h4><div class="cbdc-name">Drex</div><span class="vs-tag tag-blue">Pilot</span><div class="cbdc-detail">Two-phase rollout planned for 2026. Note the contrast with Resolution 561, which restricts private stablecoins in cross-border settlement.</div></div>
+  <div class="cbdc-card reveal"><div class="cbdc-flag">&#127466;&#127482;</div><h4>EU</h4><div class="cbdc-name">Digital Euro</div><span class="vs-tag tag-purple">In trilogue</span><div class="cbdc-detail">Corrected from 2028. The ECB targets a pilot from the second half of 2027 and potential first issuance during 2029, conditional on the Regulation being adopted during 2026. Parliament confirmed its mandate 416 to 169 on July 9, 2026 and the first trilogue was held July 13, 2026, with no deadline set.</div></div>
+  <div class="cbdc-card reveal reveal-delay-1"><div class="cbdc-flag">&#127468;&#127463;</div><h4>UK</h4><div class="cbdc-name">Digital Pound</div><span class="vs-tag tag-amber">Undecided</span><div class="cbdc-detail">The Bank of England's March 4, 2026 progress update states no decision has been made and that the Bank and HM Treasury will set out next steps later in 2026. No such decision had been announced as of August 21, 2026. Reports that the digital pound has been paused or shelved are not supported by any Bank publication.</div></div>
+</div>
+
+<section class="chart-section">
+  <div class="chart-container">
+    <h3>Central Bank Digital Currencies</h3>
+    <h2>CBDC development status worldwide</h2>
+    <div class="chart-sub">146 countries and currency unions exploring. Three launched. Adoption, not development, remains the constraint.</div>
+    <div class="chart-wrap reveal">
+      <canvas id="cbdcChart"></canvas>
+    </div>
+    <p class="chart-note">Derived from Atlantic Council aggregates, May 2026: 146 exploring, 77 in the advanced phase of development, pilot or launch, and 3 launched. 41 of the advanced group are active pilot projects. The Atlantic Council does not publish an aggregate count of cancelled or inactive programs, so none is shown here. The March 2026 version of this page showed a cancelled figure that could not be sourced.</p>
+  </div>
+</section>
+
+<!-- ============ CHAPTER V ============ -->
+<section class="chapter-header" id="gap">
+  <div class="chapter-num" style="color:#ef4444">Chapter V</div>
+  <h2 class="chapter-title">The Consumer<br>Protection Gap</h2>
+  <div class="chapter-sub">Regulating stablecoins is not the same as protecting the people who trade them.</div>
+</section>
+
+<div class="content-block">
+  <p class="reveal">Here is what connects this page back to The Speculation Trap. <strong>Most regulatory frameworks focus on stablecoin issuance and AML compliance, not on the retail investors losing money.</strong> A well-regulated stablecoin does not help the 73% to 81% of crypto traders who lose money, or the roughly 96% of sports bettors who end up net negative.</p>
+  <p class="reveal">Stablecoin regulation and retail conduct regulation are different projects, and only the first is advancing. Whether the second would change retail outcomes is untested: no published study compares loss rates across regulatory regimes, and the frameworks that exist are too new to evaluate. What can be said is narrower and still worth saying. In 2026 three jurisdictions took visibly different positions on whether retail conduct is in scope at all.</p>
+  <p class="reveal"><strong>The UK wrote the rules, to bind later.</strong> On June 30, 2026 the FCA published final rules extending the Consumer Duty to cryptoasset firms and requiring over-collateralisation on retail crypto loans, negative balance protection, and safeguarding of retail collateral on trust rather than by title transfer. Applying this page's own test: these are final rules, not rules in force. The FCA says they apply to firms granted permission on or after October 25, 2027. Nothing binds a cryptoasset firm in the UK today. A proposal to restrict buying crypto with credit was consulted on in January 2026 and could not be confirmed as finalised.</p>
+  <p class="reveal"><strong>The EU applied an existing prohibition.</strong> On July 3, 2026 ESMA confirmed that binary-outcome event contracts, where they qualify as financial instruments, fall under national product intervention measures that already ban marketing, distribution and sale to retail clients, and noted the overlap with national gambling law.</p>
+  <p class="reveal"><strong>The US wrote none, and had a jurisdictional fight instead.</strong> No SEC, CFTC, OCC, Federal Reserve, FDIC or Treasury action in this window imposes crypto-specific retail leverage limits, suitability requirements, or speculation-specific disclosure. That is not the same as no law applying: securities fraud, commodities fraud, state UDAP and Regulation E all continue to operate, but none of them was written for these products. The CFPB published no crypto rulemaking, enforcement or guidance in the window. The one federal rulemaking that touches retail speculation, the CFTC's June 10, 2026 event contracts proposal, is net permissive: it treats aggregate professional and collegiate sports outcomes as unlikely to be contrary to the public interest while restricting contracts on player injuries, officiating decisions, single discrete player actions and pre-collegiate sports.</p>
+  <p class="reveal">What filled the vacuum was litigation between the states and the federal regulator. Nevada obtained a temporary restraining order against Kalshi in March 2026. Wisconsin's attorney general sued Kalshi, Coinbase, Polymarket, Robinhood and Crypto.com on April 24, 2026. New York sued Kalshi on July 31, 2026 seeking damages reported at up to $36 billion. The CFTC has twice invoked emergency authority under the Commodity Exchange Act to order Kalshi to keep operating despite state orders. Courts have split: the Third Circuit affirmed a preliminary injunction holding that CFTC jurisdiction over sports event contracts is likely exclusive, a finding on likelihood of success rather than on the merits, while courts in New York and Utah have held that state gambling law applies. The split is live and unresolved.</p>
+  <p class="reveal">That litigation is a dispute about <em>which government</em> gets to authorise the product. Neither side of it is arguing about whether the person on the other side of the trade is protected, and no US authority has acted on that question.</p>
+</div>
+
+<div class="correction">Protection ratings below are the author's assessment, not a source's, scored on five criteria: retail leverage or margin limits, suitability or appropriateness testing, marketing and promotion restrictions, negative balance or loss protection, and a redress route. Strong means four or five, moderate two or three, minimal one or none. Eight jurisdictions are shown; the ratings reflect rules in force today, not rules enacted for a future date.</div>
+
+<div class="gap-row">
+  <div class="gap-card strong reveal"><div class="gap-icon">&#128737;&#65039;</div><h4>EU (MiCA)</h4><div class="gap-level" style="color:#22c55e">Strong</div><div class="gap-detail">Risk disclosures, marketing rules, asset segregation, complaint handling. Binary event contracts barred from retail.</div></div>
+  <div class="gap-card moderate reveal reveal-delay-1"><div class="gap-icon">&#9888;&#65039;</div><h4>UK</h4><div class="gap-level" style="color:#f59e0b">Moderate</div><div class="gap-detail">Rated on rules in force, which for crypto firms is currently the financial promotions regime. The Consumer Duty, over-collateralisation and negative balance protection were finalised June 30, 2026 but bind from October 25, 2027.</div></div>
+  <div class="gap-card strong reveal reveal-delay-2"><div class="gap-icon">&#128737;&#65039;</div><h4>South Korea</h4><div class="gap-level" style="color:#22c55e">Strong</div><div class="gap-detail">Deposit protection and unfair trading prohibition under VAUPA. Rare globally.</div></div>
+  <div class="gap-card strong reveal reveal-delay-3"><div class="gap-icon">&#128737;&#65039;</div><h4>Japan</h4><div class="gap-level" style="color:#22c55e">Strong</div><div class="gap-detail">Bank and trust-only issuance, strict reserves, exchange licensing with fund segregation. The insider trading prohibition was enacted July 15, 2026 but takes effect in 2027, so it is not counted here.</div></div>
+  <div class="gap-card moderate reveal"><div class="gap-icon">&#9888;&#65039;</div><h4>US (GENIUS)</h4><div class="gap-level" style="color:#f59e0b">Moderate</div><div class="gap-detail">Strong stablecoin rules on paper, none in force yet. Retail crypto speculation has no dedicated federal protection.</div></div>
+  <div class="gap-card moderate reveal reveal-delay-1"><div class="gap-icon">&#9888;&#65039;</div><h4>Singapore</h4><div class="gap-level" style="color:#f59e0b">Moderate</div><div class="gap-detail">VASP licensing solid. Retail risk warnings remain the main consumer tool.</div></div>
+  <div class="gap-card minimal reveal reveal-delay-2"><div class="gap-icon">&#128680;</div><h4>India</h4><div class="gap-level" style="color:#ef4444">Minimal</div><div class="gap-detail">30% tax, no framework, discussion paper shelved again. Hundreds of millions exposed with no suitability rules.</div></div>
+  <div class="gap-card minimal reveal reveal-delay-3"><div class="gap-icon">&#128680;</div><h4>Argentina</h4><div class="gap-level" style="color:#ef4444">Minimal</div><div class="gap-detail">High adoption driven by currency instability. Virtually no consumer protection.</div></div>
+</div>
+
+<section class="pullquote-section">
+  <div class="pullquote reveal">
+    <blockquote>Regulating stablecoin reserves protects the financial system. Regulating how platforms market leveraged products to retail buyers protects people. Most of the jurisdictions on this page are doing the first. Three have retail conduct rules in force today. A fourth has written them, to bind in 2027.</blockquote>
+    <div class="asof" style="margin-top:20px">This page's own framing, not a quotation</div>
+  </div>
+</section>
+
+<!-- ============ FINALE ============ -->
+<section class="finale">
+  <h2>The Race Isn't Over</h2>
+  <p>The deadline everyone was watching came and went. US regulators missed the July 18, 2026 date to finalise GENIUS rules; the law now takes effect January 18, 2027 with no final rules in place. The Senate votes September 15, 2026 on whether to even begin debating market structure. The ECB is negotiating a digital euro it hopes to issue in 2029. China's digital yuan operator network tripled while its transaction total went unreported.</p>
+  <p>The question was never whether regulation is coming. What this pass shows is narrower and less satisfying than a verdict. Across every jurisdiction tracked here, stablecoin regimes are enacted but largely not yet operative, and outside the EU and the UK, retail conduct rules are not being written at all. The first of those is a timing problem and will resolve itself. The second is a scope choice, and nothing in this window suggests it is being revisited.</p>
+  <p style="font-size:15px;color:#52525b;margin-top:32px;font-family:-apple-system,sans-serif">Data verified as of August 21, 2026. Part of <a href="index.html" style="color:#3b82f6;text-decoration:underline">The Speculation Trap</a>, our investigation into how economic despair is driving a generation into financial self-harm through speculative markets.</p>
+</section>
+
+<!-- ============ FOOTNOTES ============ -->
+<div class="footnotes">
+  <h3>Corrections made in the August 2026 pass</h3>
+  <p><strong>1. GENIUS Act effective date.</strong> The March version said rules were due July 2026 and implied the Act took effect then. July 18, 2026 was the statutory deadline for regulators to issue final rules. It was missed. The Act takes effect January 18, 2027 under the earlier-of test, and no final rule exists.</p>
+  <p><strong>2. GENIUS signing date.</strong> Was shown as July 17, 2025. The enactment date recited in the OCC's own Federal Register proposal is July 18, 2025.</p>
+  <p><strong>3. Digital euro timeline.</strong> Was shown as targeting 2028. The ECB's stated target is a pilot from the second half of 2027 and potential first issuance during 2029.</p>
+  <p><strong>4. Chart methodology.</strong> The March version paired a 137-country headline with a stage chart totalling 202 jurisdictions and a CBDC chart totalling 135, none of which reconciled. The stage chart now counts only the jurisdictions profiled on this page and states its selection criterion. The CBDC chart is derived from Atlantic Council aggregates and drops the cancelled category, which the source does not publish.</p>
+  <p><strong>5. Headline conflation.</strong> The March version, and an August draft of this page, used the Atlantic Council's count of countries exploring a CBDC to describe countries regulating crypto. Those are different populations. The headline now says what the number measures.</p>
+  <p><strong>6. Who can issue under GENIUS.</strong> An August draft of this page said the Act restricts issuance to banks and credit unions under OCC oversight. Section 2(23) permits only a subsidiary of an insured depository institution, a federal qualified issuer, or a state qualified issuer, and supervision follows the issuer type. A bank or credit union is never itself the issuer.</p>
+  <p><strong>Also corrected:</strong> country count 137 to 146; CBDC pilots 49 to 41; California DFAL from pending to in force; India from draft framework to tax only; UK from draft to final rules with a 2027 commencement.</p>
+  <p><strong>Caught in review, not shipped:</strong> a draft of this pass asserted that FRNT "launched January 7, 2026, not 2025." That was wrong in both directions. FRNT went live on mainnet August 19, 2025; January 7, 2026 is when direct public purchase opened. A draft also credited the UK Consumer Duty as applying to crypto firms from June 30, 2026, which is the publication date of the final rules, not their commencement.</p>
+
+  <h3 style="margin-top:48px">Sources</h3>
+  <p><strong>GENIUS Act and US rulemaking:</strong> <a href="https://www.federalregister.gov/documents/2026/03/02/2026-04089/implementing-the-guiding-and-establishing-national-innovation-for-us-stablecoins-act-for-the">OCC proposed rule, 91 FR 10202</a>; <a href="https://www.federalregister.gov/documents/2026/04/03/2026-06489/genius-act-broad-based-principles-for-determining-whether-a-state-level-regulatory-regime-is">Treasury substantially-similar principles NPRM</a>; <a href="https://www.federalregister.gov/documents/2026/08/18/2026-16796/">Treasury Section 3 NPRM, August 18, 2026</a>; <a href="https://www.occ.gov/news-issuances/bulletins/2026/bulletin-2026-28.html">OCC Bulletin 2026-28</a>; <a href="https://www.csbs.org/look-back-one-year-genius-implementation">CSBS, one year of GENIUS implementation</a>.</p>
+  <p><strong>Market structure:</strong> <a href="https://www.theblock.co/news/regulation/2026-08-08-majority-leader-thune-files-cloture-on-clarity-act-setting-up-sept-15-senate-vote-411211">Cloture filed on CLARITY, September 15 vote</a>; <a href="https://bankingjournal.aba.com/2026/05/senate-banking-committee-advances-clarity-act/">Senate Banking 15 to 9</a>; <a href="https://www.lw.com/en/us-crypto-policy-tracker/legislative-developments">Latham US crypto policy tracker</a>.</p>
+  <p><strong>CBDC statute:</strong> <a href="https://natlawreview.com/article/21st-century-road-housing-act-becomes-law">21st Century ROAD to Housing Act, Public Law 119-101</a>; <a href="https://www.ledgerinsights.com/bipartisan-us-housing-bill-bans-cbdc-til-2030-but-not-wcbdc-or-tokenized-reserves/">scope of the retail CBDC definition</a>; <a href="https://www.federalregister.gov/documents/full_text/html/2025/01/31/2025-02123.html">Executive Order 14178</a>.</p>
+  <p><strong>SEC and CFTC:</strong> <a href="https://www.sec.gov/newsroom/press-releases/2026-30-sec-clarifies-application-federal-securities-laws-crypto-assets">SEC crypto asset interpretive release, March 17, 2026</a>; <a href="https://www.sec.gov/newsroom/press-releases/2026-76-sec-proposes-new-regulation-crypto-assets">Regulation Crypto Assets proposal, August 18, 2026</a>; <a href="https://www.federalregister.gov/documents/2026/03/16/2026-05105/prediction-markets">CFTC prediction markets ANPRM</a>; <a href="https://www.cftc.gov/PressRoom/PressReleases/9249-26">CFTC event contracts NPRM</a>.</p>
+  <p><strong>EU:</strong> <a href="https://finance.ec.europa.eu/regulation-and-supervision/consultations-0/targeted-consultation-review-mica-regulation_en">Commission MiCA review consultation</a>; <a href="https://www.esma.europa.eu/sites/default/files/2026-04/ESMA75-113276571-1679_Statement_on_the_end_of_transitional_periods_under_MiCA.pdf">ESMA statement on end of MiCA transitional periods</a>; <a href="https://www.esma.europa.eu/press-news/esma-news/esma-reminds-firms-existing-rules-and-obligations-under-binary-option-measures">ESMA on prediction markets, July 3, 2026</a>; <a href="https://www.ecb.europa.eu/euro/digital_euro/html/index.en.html">ECB digital euro</a>.</p>
+  <p><strong>UK:</strong> <a href="https://www.fca.org.uk/publications/policy-statements/cryptoasset-regime">FCA cryptoasset regime policy statements, June 30, 2026</a>; <a href="https://www.bankofengland.co.uk/news/2026/june/boe-launches-policy-statement-and-draft-rules-on-regulating-systemic-stablecoins">Bank of England systemic stablecoin policy statement</a>; <a href="https://www.bankofengland.co.uk/the-digital-pound/progress-update-digital-pound-design-phase">Digital pound design phase update, March 4, 2026</a>.</p>
+  <p><strong>Asia Pacific:</strong> <a href="https://www.info.gov.hk/gia/general/202604/10/P2026041000471.htm">HKMA grants first stablecoin issuer licences</a>; <a href="https://www.charltonslaw.com/chinas-regulatory-position-on-virtual-currencies-and-rwa/">PBOC Notice Yinfa [2026] No. 42</a>; <a href="https://www.coindesk.com/policy/2026/07/01/taiwan-s-sweeping-crypto-law-raises-the-bar-with-licensing-reserve-mandates-and-tough-penalties">Taiwan Virtual Asset Service Act</a>; <a href="https://www.coindesk.com/policy/2026/04/01/australia-passes-crypto-licensing-bill-as-ausd24-billion-opportunity-comes-into-focus">Australia digital assets framework</a>; <a href="https://www.coindesk.com/policy/2026/07/08/reserve-bank-of-india-still-favors-crypto-prohibition-to-curtail-tax-evasion-reuters">RBI position on prohibition</a>.</p>
+  <p><strong>US states and credit unions:</strong> <a href="https://dfpi.ca.gov/regulated-industries/digital-financial-assets">California DFPI digital financial assets</a>; <a href="https://governor.wyo.gov/news-releases/wyoming-ushers-in-new-era-launches-first-of-its-kind-frontier-stable-token-for-public-purchase">Wyoming FRNT launch</a>; <a href="https://ncua.gov/newsroom/press-release/2026/ncua-announces-proposed-rule-permitted-payment-stablecoin-issuer-standards">NCUA supplemental proposed rule</a>; <a href="https://www.coindesk.com/policy/2026/05/18/minnesotan-banks-and-credit-unions-set-to-provide-crypto-custody-august-1">Minnesota HF 3709</a>; <a href="https://www.coindesk.com/markets/2026/06/05/jpmorgan-bank-of-america-and-citi-are-going-on-the-blockchain-offensive-with-a-shared-tokenized-network">The Clearing House tokenised deposit network</a>.</p>
+  <p><strong>Prediction markets litigation:</strong> <a href="https://ag.ny.gov/press-release/2026/governor-hochul-and-attorney-general-james-announce-new-york-has-sued-kalshi">New York v. Kalshi</a>; <a href="https://www.coindesk.com/policy/2026/04/24/wisconsin-joins-prediction-market-fight-suing-kalshi-coinbase-polymarket-robinhood-and-crypto-com">Wisconsin action</a>; <a href="https://johnlothiannews.com/why-the-cftc-used-its-nuclear-option-to-protect-kalshi/">CFTC emergency authority</a>.</p>
+  <p><strong>Global bodies:</strong> <a href="https://www.bis.org/publ/arpdf/ar2026e3.pdf">BIS Annual Economic Report 2026, Chapter III</a>; <a href="https://www.bis.org/publ/bppdf/bispap170.pdf">BIS Papers No. 170</a>; <a href="https://www.imf.org/en/publications/gfsr/issues/2026/04/14/global-financial-stability-report-april-2026">IMF GFSR April 2026</a>; <a href="https://www.atlanticcouncil.org/cbdctracker/">Atlantic Council CBDC Tracker</a>.</p>
+  <p><strong>Loss rates cited in Chapter V:</strong> BIS Bulletin No. 69 (2023) and BIS Working Paper 1049 (2022) for crypto; UC San Diego (2025), 717,000 consumers tracked over five years, for sports betting. Full citations in the companion research report.</p>
+</div>
+
+<script>
+// ========== PROGRESS BAR ==========
+const pb=document.getElementById('progress-bar');
+function up(){const h=document.documentElement.scrollHeight-window.innerHeight;pb.style.width=((window.scrollY/h)*100)+'%';document.querySelector('nav').classList.toggle('scrolled',window.scrollY>60)}
+window.addEventListener('scroll',up,{passive:true});up();
+
+// ========== REVEALS ==========
+const revealObs=new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting)el.target.classList.add('visible')})},{threshold:0.15,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>revealObs.observe(el));
+setTimeout(()=>document.querySelector('.hero').classList.add('visible'),200);
+
+const statObs=new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting)el.target.classList.add('visible')})},{threshold:0.3});
+document.querySelectorAll('.big-stat .number').forEach(el=>statObs.observe(el));
+
+// ========== CHARTS ==========
+Chart.defaults.color='#888';Chart.defaults.borderColor='rgba(255,255,255,0.06)';Chart.defaults.font.family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+
+const stageCtx=document.getElementById('stageChart');let stageChart=null;
+new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting&&!stageChart){stageChart=new Chart(stageCtx,{type:'bar',data:{labels:['In force','Enacted, not yet in force','Partial or tax only','No framework','Prohibited'],datasets:[{data:[8,4,3,1,1],backgroundColor:['rgba(34,197,94,0.7)','rgba(59,130,246,0.7)','rgba(245,158,11,0.7)','rgba(113,113,122,0.4)','rgba(239,68,68,0.7)'],borderColor:['#22c55e','#3b82f6','#f59e0b','#71717a','#ef4444'],borderWidth:1,borderRadius:8,barPercentage:0.5}]},options:{indexAxis:'y',responsive:true,aspectRatio:2.2,scales:{x:{ticks:{color:'#71717a',stepSize:1},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#a1a1aa',font:{size:13,weight:600}},grid:{display:false}}},plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(10,10,15,0.9)'}},animation:{duration:1500,easing:'easeOutQuart'}}})}})},{threshold:0.2}).observe(stageCtx);
+
+const cbdcCtx=document.getElementById('cbdcChart');let cbdcChart=null;
+new IntersectionObserver(e=>{e.forEach(el=>{if(el.isIntersecting&&!cbdcChart){cbdcChart=new Chart(cbdcCtx,{type:'doughnut',data:{labels:['Launched (3)','Development or pilot (74)','Research or exploration (69)'],datasets:[{data:[3,74,69],backgroundColor:['rgba(34,197,94,0.8)','rgba(59,130,246,0.8)','rgba(139,92,246,0.6)'],borderColor:'#0a0a0f',borderWidth:3}]},options:{responsive:true,aspectRatio:1.8,cutout:'55%',plugins:{legend:{position:'right',labels:{padding:16,usePointStyle:true,pointStyle:'circle',boxWidth:10,color:'#a1a1aa',font:{size:12}}},tooltip:{backgroundColor:'rgba(10,10,15,0.9)'}},animation:{duration:1500,easing:'easeOutQuart'}}})}})},{threshold:0.2}).observe(cbdcCtx);
+</script>
+</body>
+</html>
